@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -72,7 +74,11 @@ export default function DashboardPage() {
             <TableBody>
               {mockPatients.map((patient) => (
                 <TableRow key={patient.id}>
-                  <TableCell className="font-medium">{patient.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/patients/${patient.id}`} className="hover:underline">
+                      {patient.name}
+                    </Link>
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {patient.condition}
                   </TableCell>

@@ -1,20 +1,66 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeftIcon, CheckCircle2Icon, XCircleIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  CalendarCheckIcon,
+  CheckCircle2Icon,
+  HeartPulseIcon,
+  ListChecksIcon,
+  TrendingUpIcon,
+  XCircleIcon,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { mockPatients, statusLabel } from "@/lib/mock-patients"
+import { SubmissionVideoDialog } from "@/components/submission-video-dialog"
+import { SubmissionFeedback } from "@/components/submission-feedback"
+import { mockPatients, statusLabel, type AdherenceStatus } from "@/lib/mock-patients"
 import {
   healthStatusForPatient,
   submissionsForPatient,
   type HealthStatus,
 } from "@/lib/mock-submissions"
 
+type Tone = "good" | "warn" | "bad"
+
+const toneIconClasses: Record<Tone, string> = {
+  good: "bg-green-500/10 text-green-600 dark:text-green-400",
+  warn: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
+  bad: "bg-red-500/10 text-red-600 dark:text-red-400",
+}
+
 function healthVariant(status: HealthStatus): "default" | "secondary" | "destructive" {
   if (status === "On Track") return "default"
   if (status === "Needs Attention") return "secondary"
   return "destructive"
+}
+
+function healthTone(status: HealthStatus): Tone {
+  if (status === "On Track") return "good"
+  if (status === "Needs Attention") return "warn"
+  return "bad"
+}
+
+function statusTone(status: AdherenceStatus): Tone {
+  if (status === "on-time") return "good"
+  if (status === "overdue") return "warn"
+  return "bad"
+}
+
+function scoreTone(score: number): Tone {
+  if (score >= 8) return "good"
+  if (score >= 5) return "warn"
+  return "bad"
+}
+
+function StatIcon({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return (
+    <div
+      className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${toneIconClasses[tone]}`}
+    >
+      {children}
+    </div>
+  )
 }
 
 export default async function PatientDetailPage({
@@ -59,7 +105,10 @@ export default async function PatientDetailPage({
               Total Submissions
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex items-center gap-3">
+            <StatIcon tone="good">
+              <ListChecksIcon className="size-5" />
+            </StatIcon>
             <p className="text-2xl font-semibold">{submissions.length}</p>
           </CardContent>
         </Card>
@@ -69,7 +118,10 @@ export default async function PatientDetailPage({
               Adherence
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex items-center gap-3">
+            <StatIcon tone={statusTone(patient.status)}>
+              <CalendarCheckIcon className="size-5" />
+            </StatIcon>
             <p className="text-2xl font-semibold">{statusLabel[patient.status]}</p>
           </CardContent>
         </Card>
@@ -79,7 +131,10 @@ export default async function PatientDetailPage({
               Compliance Score
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex items-center gap-3">
+            <StatIcon tone={scoreTone(patient.score)}>
+              <TrendingUpIcon className="size-5" />
+            </StatIcon>
             <p className="text-2xl font-semibold">{patient.score}/10</p>
           </CardContent>
         </Card>
@@ -89,7 +144,10 @@ export default async function PatientDetailPage({
               Health Status
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex items-center gap-3">
+            <StatIcon tone={healthTone(health)}>
+              <HeartPulseIcon className="size-5" />
+            </StatIcon>
             <p className="text-2xl font-semibold">{health}</p>
           </CardContent>
         </Card>
@@ -111,26 +169,33 @@ export default async function PatientDetailPage({
                 <CardTitle className="text-base">{submission.exercise}</CardTitle>
                 <p className="text-sm text-muted-foreground">{submission.date}</p>
               </div>
-              <Badge
-                variant={
-                  submission.metrics.every((m) => m.met) ? "default" : "secondary"
-                }
-              >
-                {submission.metrics.filter((m) => m.met).length}/
-                {submission.metrics.length} metrics met
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    submission.metrics.every((m) => m.met) ? "default" : "secondary"
+                  }
+                >
+                  {submission.metrics.filter((m) => m.met).length}/
+                  {submission.metrics.length} metrics met
+                </Badge>
+                <SubmissionVideoDialog
+                  videoUrl={submission.videoUrl}
+                  exercise={submission.exercise}
+                  date={submission.date}
+                />
+              </div>
             </CardHeader>
             <CardContent>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {submission.metrics.map((metric) => (
                   <div
                     key={metric.name}
-                    className="flex items-start gap-2 rounded-md border p-2"
+                    className="flex items-center gap-2 rounded-md border p-2"
                   >
                     {metric.met ? (
-                      <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-400" />
+                      <CheckCircle2Icon className="size-4 shrink-0 text-green-600 dark:text-green-400" />
                     ) : (
-                      <XCircleIcon className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
+                      <XCircleIcon className="size-4 shrink-0 text-red-600 dark:text-red-400" />
                     )}
                     <div className="text-sm">
                       <p className="font-medium">{metric.name}</p>
@@ -141,6 +206,10 @@ export default async function PatientDetailPage({
                   </div>
                 ))}
               </div>
+              <SubmissionFeedback
+                patientNote={submission.patientNote}
+                initialFeedback={submission.clinicFeedback}
+              />
             </CardContent>
           </Card>
         ))}

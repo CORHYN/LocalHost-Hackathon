@@ -11,7 +11,15 @@ export type Submission = {
   date: string
   exercise: string
   metrics: SubmissionMetric[]
+  videoUrl: string
+  patientNote?: string
+  clinicFeedback?: string
 }
+
+// Placeholder clip standing in for the patient's uploaded session video until
+// real video storage/upload is wired up to the backend.
+const SAMPLE_VIDEO_URL =
+  "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
 
 export const mockSubmissions: Submission[] = [
   // Alex Turner (p1) — ACL Rehab, on track
@@ -26,6 +34,8 @@ export const mockSubmissions: Submission[] = [
       { name: "Symmetry (L/R)", value: "94%", target: "90%+", met: true },
       { name: "Pain Level", value: "2/10", target: "≤4", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    patientNote: "Felt strong today, no pain at all.",
   },
   {
     id: "s2",
@@ -38,6 +48,10 @@ export const mockSubmissions: Submission[] = [
       { name: "Symmetry (L/R)", value: "91%", target: "90%+", met: true },
       { name: "Pain Level", value: "3/10", target: "≤4", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    patientNote: "Knee felt a little tight before reaching full extension.",
+    clinicFeedback:
+      "Good effort — let's ice for 10 min after each session this week and retest ROM Friday.",
   },
   {
     id: "s3",
@@ -49,6 +63,8 @@ export const mockSubmissions: Submission[] = [
       { name: "Hold Duration", value: "30s", target: "30s+", met: true },
       { name: "Pain Level", value: "1/10", target: "≤4", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    clinicFeedback: "Nice consistency on the squat hold — keep it up.",
   },
 
   // Maria Gomez (p2) — Rotator Cuff, on track
@@ -62,6 +78,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Range of Motion", value: "62°", target: "60°+", met: true },
       { name: "Pain Level", value: "2/10", target: "≤5", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
   {
     id: "s5",
@@ -73,6 +90,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Symmetry (L/R)", value: "88%", target: "85%+", met: true },
       { name: "Pain Level", value: "3/10", target: "≤5", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
 
   // James Chen (p3) — Lower Back Pain, overdue / mixed
@@ -86,6 +104,10 @@ export const mockSubmissions: Submission[] = [
       { name: "Session Duration", value: "6 min", target: "10 min", met: false },
       { name: "Pain Level", value: "6/10", target: "≤5", met: false },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    patientNote: "Lower back was sore most of the session, had to stop early.",
+    clinicFeedback:
+      "Thanks for letting us know — let's dial back to half reps until your next check-in, and avoid any forward flexion if it flares up.",
   },
   {
     id: "s7",
@@ -97,6 +119,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Hold Duration", value: "5s", target: "5s+", met: true },
       { name: "Pain Level", value: "5/10", target: "≤5", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
   {
     id: "s8",
@@ -108,6 +131,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Session Duration", value: "9 min", target: "10 min", met: false },
       { name: "Pain Level", value: "7/10", target: "≤5", met: false },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
 
   // Priya Patel (p4) — Post-Op Hip, at risk
@@ -121,6 +145,8 @@ export const mockSubmissions: Submission[] = [
       { name: "Range of Motion", value: "18°", target: "25°+", met: false },
       { name: "Pain Level", value: "7/10", target: "≤5", met: false },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    patientNote: "Hip is still very painful, could barely get through half the reps.",
   },
   {
     id: "s10",
@@ -132,6 +158,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Range of Motion", value: "20°", target: "25°+", met: false },
       { name: "Pain Level", value: "6/10", target: "≤5", met: false },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
 
   // Daniel Okafor (p5) — Ankle Sprain, excellent
@@ -145,6 +172,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Range of Motion", value: "34°", target: "30°+", met: true },
       { name: "Pain Level", value: "0/10", target: "≤3", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
   {
     id: "s12",
@@ -155,6 +183,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Hold Duration", value: "45s", target: "30s+", met: true },
       { name: "Pain Level", value: "0/10", target: "≤3", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
 
   // Sophie Laurent (p6) — Tennis Elbow, overdue / mixed
@@ -168,6 +197,8 @@ export const mockSubmissions: Submission[] = [
       { name: "Hold Duration", value: "20s", target: "20s+", met: true },
       { name: "Pain Level", value: "4/10", target: "≤4", met: true },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
+    patientNote: "Wrist felt okay, slight ache at the end.",
   },
   {
     id: "s14",
@@ -179,6 +210,7 @@ export const mockSubmissions: Submission[] = [
       { name: "Hold Duration", value: "14s", target: "20s+", met: false },
       { name: "Pain Level", value: "5/10", target: "≤4", met: false },
     ],
+    videoUrl: SAMPLE_VIDEO_URL,
   },
 ]
 

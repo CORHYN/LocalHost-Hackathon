@@ -5,23 +5,37 @@ import { MessageSquareQuoteIcon, PencilIcon, SendIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { updateSubmissionFeedback } from "@/lib/api"
 
 export function SubmissionFeedback({
+  submissionId,
   patientNote,
   initialFeedback,
 }: {
+  submissionId: string
   patientNote?: string
   initialFeedback?: string
 }) {
   const [feedback, setFeedback] = useState(initialFeedback ?? "")
   const [sent, setSent] = useState(Boolean(initialFeedback))
   const [editing, setEditing] = useState(!initialFeedback)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function handleSend(e: React.FormEvent) {
+  async function handleSend(e: React.FormEvent) {
     e.preventDefault()
     if (!feedback.trim()) return
-    setSent(true)
-    setEditing(false)
+    setSaving(true)
+    setError(null)
+    try {
+      await updateSubmissionFeedback(submissionId, feedback)
+      setSent(true)
+      setEditing(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send feedback")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -55,9 +69,15 @@ export function SubmissionFeedback({
             onChange={(e) => setFeedback(e.target.value)}
             rows={3}
           />
-          <Button type="submit" size="sm" className="self-end" disabled={!feedback.trim()}>
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Button
+            type="submit"
+            size="sm"
+            className="self-end"
+            disabled={!feedback.trim() || saving}
+          >
             <SendIcon />
-            Send Feedback
+            {saving ? "Sending..." : "Send Feedback"}
           </Button>
         </form>
       )}

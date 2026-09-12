@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { AddPatientDialog } from "@/components/add-patient-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -10,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { mockPatients, statusLabel, type AdherenceStatus } from "@/lib/mock-patients"
+import { fetchDashboard, statusLabel, type AdherenceStatus } from "@/lib/api"
 
 function statusVariant(status: AdherenceStatus): "default" | "secondary" | "destructive" {
   if (status === "on-time") return "default"
@@ -24,19 +25,26 @@ function scoreClass(score: number) {
   return "text-red-600 dark:text-red-400"
 }
 
-export default function DashboardPage() {
-  const total = mockPatients.length
-  const onTime = mockPatients.filter((p) => p.status === "on-time").length
-  const atRisk = mockPatients.filter((p) => p.status !== "on-time").length
-  const avgScore = (
-    mockPatients.reduce((sum, p) => sum + p.score, 0) / total
-  ).toFixed(1)
+export default async function DashboardPage() {
+  let dashboard
+  try {
+    dashboard = await fetchDashboard()
+  } catch {
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
 
   const stats = [
-    { label: "Total Patients", value: total },
-    { label: "On Time", value: onTime },
-    { label: "At Risk", value: atRisk },
-    { label: "Avg. Score", value: `${avgScore}/10` },
+    { label: "Total Patients", value: dashboard.totalPatients },
+    { label: "On Time", value: dashboard.onTime },
+    { label: "At Risk", value: dashboard.atRisk },
+    { label: "Avg. Score", value: `${dashboard.avgScore}/10` },
   ]
 
   return (
@@ -57,8 +65,9 @@ export default function DashboardPage() {
       </div>
 
       <Card className="flex-1">
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle>Patients</CardTitle>
+          <AddPatientDialog />
         </CardHeader>
         <CardContent>
           <Table>
@@ -72,7 +81,14 @@ export default function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockPatients.map((patient) => (
+              {dashboard.patients.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                    No patients yet — add one to get started.
+                  </TableCell>
+                </TableRow>
+              )}
+              {dashboard.patients.map((patient) => (
                 <TableRow key={patient.id}>
                   <TableCell className="font-medium">
                     <Link href={`/patients/${patient.id}`} className="hover:underline">
@@ -83,7 +99,7 @@ export default function DashboardPage() {
                     {patient.condition}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {patient.lastSubmission}
+                    {patient.lastSubmission ?? "—"}
                   </TableCell>
                   <TableCell>
                     <Badge variant={statusVariant(patient.status)}>

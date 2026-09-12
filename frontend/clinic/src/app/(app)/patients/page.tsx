@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { AddPatientDialog } from "@/components/add-patient-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -10,8 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { mockPatients, statusLabel, type AdherenceStatus } from "@/lib/mock-patients"
-import { healthStatusForPatient, type HealthStatus } from "@/lib/mock-submissions"
+import {
+  fetchPatients,
+  statusLabel,
+  type AdherenceStatus,
+  type HealthStatus,
+} from "@/lib/api"
 
 function statusVariant(status: AdherenceStatus): "default" | "secondary" | "destructive" {
   if (status === "on-time") return "default"
@@ -25,11 +30,26 @@ function healthVariant(status: HealthStatus): "default" | "secondary" | "destruc
   return "destructive"
 }
 
-export default function PatientsPage() {
+export default async function PatientsPage() {
+  let patients
+  try {
+    patients = await fetchPatients()
+  } catch {
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle>Patients</CardTitle>
+        <AddPatientDialog />
       </CardHeader>
       <CardContent>
         <Table>
@@ -43,7 +63,14 @@ export default function PatientsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockPatients.map((patient) => (
+            {patients.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  No patients yet — add one to get started.
+                </TableCell>
+              </TableRow>
+            )}
+            {patients.map((patient) => (
               <TableRow key={patient.id}>
                 <TableCell className="font-medium">
                   <Link
@@ -57,7 +84,7 @@ export default function PatientsPage() {
                   {patient.condition}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {patient.lastSubmission}
+                  {patient.lastSubmission ?? "—"}
                 </TableCell>
                 <TableCell>
                   <Badge variant={statusVariant(patient.status)}>
@@ -65,8 +92,8 @@ export default function PatientsPage() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={healthVariant(healthStatusForPatient(patient.id))}>
-                    {healthStatusForPatient(patient.id)}
+                  <Badge variant={healthVariant(patient.healthStatus)}>
+                    {patient.healthStatus}
                   </Badge>
                 </TableCell>
               </TableRow>

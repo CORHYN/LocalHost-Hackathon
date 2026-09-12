@@ -14,12 +14,14 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SubmissionVideoDialog } from "@/components/submission-video-dialog"
 import { SubmissionFeedback } from "@/components/submission-feedback"
-import { mockPatients, statusLabel, type AdherenceStatus } from "@/lib/mock-patients"
 import {
-  healthStatusForPatient,
-  submissionsForPatient,
+  API_URL,
+  fetchPatient,
+  fetchPatientSubmissions,
+  statusLabel,
+  type AdherenceStatus,
   type HealthStatus,
-} from "@/lib/mock-submissions"
+} from "@/lib/api"
 
 type Tone = "good" | "warn" | "bad"
 
@@ -69,11 +71,26 @@ export default async function PatientDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const patient = mockPatients.find((p) => p.id === id)
+
+  let patient
+  let submissions
+  try {
+    patient = await fetchPatient(id)
+    submissions = patient ? await fetchPatientSubmissions(id) : []
+  } catch {
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
+
   if (!patient) notFound()
 
-  const submissions = submissionsForPatient(id)
-  const health = healthStatusForPatient(id)
+  const health = patient.healthStatus
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -172,43 +189,53 @@ export default async function PatientDetailPage({
               <div className="flex items-center gap-2">
                 <Badge
                   variant={
-                    submission.metrics.every((m) => m.met) ? "default" : "secondary"
+                    submission.metrics.length > 0 &&
+                    submission.metrics.every((m) => m.met)
+                      ? "default"
+                      : "secondary"
                   }
                 >
                   {submission.metrics.filter((m) => m.met).length}/
                   {submission.metrics.length} metrics met
                 </Badge>
                 <SubmissionVideoDialog
-                  videoUrl={submission.videoUrl}
+                  videoUrl={`${API_URL}${submission.videoUrl}`}
                   exercise={submission.exercise}
                   date={submission.date}
                 />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {submission.metrics.map((metric) => (
-                  <div
-                    key={metric.name}
-                    className="flex items-center gap-2 rounded-md border p-2"
-                  >
-                    {metric.met ? (
-                      <CheckCircle2Icon className="size-4 shrink-0 text-green-600 dark:text-green-400" />
-                    ) : (
-                      <XCircleIcon className="size-4 shrink-0 text-red-600 dark:text-red-400" />
-                    )}
-                    <div className="text-sm">
-                      <p className="font-medium">{metric.name}</p>
-                      <p className="text-muted-foreground">
-                        {metric.value} (target: {metric.target})
-                      </p>
+              {submission.metrics.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Video stored — metrics analysis hasn&apos;t run for this submission yet.
+                </p>
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {submission.metrics.map((metric) => (
+                    <div
+                      key={metric.name}
+                      className="flex items-center gap-2 rounded-md border p-2"
+                    >
+                      {metric.met ? (
+                        <CheckCircle2Icon className="size-4 shrink-0 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <XCircleIcon className="size-4 shrink-0 text-red-600 dark:text-red-400" />
+                      )}
+                      <div className="text-sm">
+                        <p className="font-medium">{metric.name}</p>
+                        <p className="text-muted-foreground">
+                          {metric.value} (target: {metric.target})
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
               <SubmissionFeedback
-                patientNote={submission.patientNote}
-                initialFeedback={submission.clinicFeedback}
+                submissionId={submission.id}
+                patientNote={submission.patientNote ?? undefined}
+                initialFeedback={submission.clinicFeedback ?? undefined}
               />
             </CardContent>
           </Card>

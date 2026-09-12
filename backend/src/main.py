@@ -7,6 +7,7 @@ from src.auth.router import router as auth_router
 from src.config import settings
 from src.dashboard.router import router as dashboard_router
 from src.database import connect, disconnect
+from src.messages.router import router as messages_router
 from src.patients.router import router as patients_router
 from src.submissions.router import router as submissions_router
 
@@ -31,6 +32,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(patients_router)
 app.include_router(submissions_router)
+app.include_router(messages_router)
 app.include_router(dashboard_router)
 
 

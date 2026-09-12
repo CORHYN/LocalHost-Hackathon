@@ -2,33 +2,66 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2Icon, UploadIcon, VideoIcon } from "lucide-react"
+import { CheckCircle2Icon, PartyPopperIcon, UploadIcon, VideoIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { TodayExercise } from "@/lib/mock-me"
+import { submitExercise, type ExerciseOut } from "@/lib/api"
+import { getClientToken } from "@/lib/auth"
 
-export function ExerciseUploadForm({ exercise }: { exercise: TodayExercise }) {
+const LOW_SCORE_THRESHOLD = 4
+const PERFECT_SCORE = 10
+
+export function ExerciseUploadForm({ exercise }: { exercise: ExerciseOut }) {
   const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
   const [note, setNote] = useState("")
-  const [submitted, setSubmitted] = useState(false)
+  const [score, setScore] = useState<number | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    // Dummy submit — no backend/upload endpoint wired up yet.
-    setSubmitted(true)
+    if (!file) return
+    const token = getClientToken()
+    if (!token) {
+      router.push("/")
+      return
+    }
+    setSubmitting(true)
+    setError(null)
+    try {
+      const submission = await submitExercise(token, exercise.name, note, file)
+      setScore(submission.score)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  if (submitted) {
+  if (score !== null) {
+    const isPerfect = score >= PERFECT_SCORE
+    const isLow = score < LOW_SCORE_THRESHOLD
+
     return (
       <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <CheckCircle2Icon className="size-10 text-primary" />
-        <p className="text-lg font-medium">Uploaded!</p>
+        {isPerfect ? (
+          <PartyPopperIcon className="size-10 text-primary" />
+        ) : (
+          <CheckCircle2Icon className="size-10 text-primary" />
+        )}
+        <p className="text-lg font-medium">
+          {isPerfect ? "Congrats — you hit your goal today! 🎉" : "Uploaded!"}
+        </p>
+        <p className="text-2xl font-semibold">{score}/10</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Your {exercise.name.toLowerCase()} video has been sent to your clinic for
-          review.
+          {isPerfect
+            ? "Perfect form on this one — keep it up!"
+            : isLow
+              ? "Your clinic will take a closer look at this session and follow up shortly."
+              : `Your ${exercise.name.toLowerCase()} video has been sent to your clinic for review.`}
         </p>
         <Button className="mt-2" onClick={() => router.push("/dashboard")}>
           Back to Dashboard
@@ -79,8 +112,10 @@ export function ExerciseUploadForm({ exercise }: { exercise: TodayExercise }) {
         />
       </div>
 
-      <Button type="submit" disabled={!file}>
-        Submit to Clinic
+      {error && <p className="text-sm text-destructive">{error}</p>}
+
+      <Button type="submit" disabled={!file || submitting}>
+        {submitting ? "Uploading..." : "Submit to Clinic"}
       </Button>
     </form>
   )

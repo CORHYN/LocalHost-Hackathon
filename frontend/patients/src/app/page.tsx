@@ -15,18 +15,29 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { login } from "@/lib/auth"
+import { login } from "@/lib/api"
+import { setToken } from "@/lib/auth"
 
 export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    // Dummy login — no backend call yet, any input logs you in.
-    login()
-    router.push("/dashboard")
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { accessToken, expiresInMinutes } = await login(email, password)
+      setToken(accessToken, expiresInMinutes)
+      router.push("/dashboard")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to log in")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -63,8 +74,9 @@ export default function LoginPage() {
                 required
               />
             </div>
-            <Button type="submit" className="mt-2 w-full">
-              Log In
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="mt-2 w-full" disabled={submitting}>
+              {submitting ? "Logging in..." : "Log In"}
             </Button>
           </form>
         </CardContent>

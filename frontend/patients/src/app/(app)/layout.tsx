@@ -1,8 +1,3 @@
-"use client"
-
-import { useEffect } from "react"
-import { useRouter } from "next/navigation"
-
 import { AppSidebar } from "@/components/app-sidebar"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -10,20 +5,23 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { isLoggedIn } from "@/lib/auth"
+import { fetchMe } from "@/lib/api"
+import { requireToken } from "@/lib/auth-server"
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const token = await requireToken()
 
-  useEffect(() => {
-    if (!isLoggedIn()) {
-      router.replace("/")
-    }
-  }, [router])
+  let patient = { name: "Patient", clinicName: "Your Clinic" }
+  try {
+    const me = await fetchMe(token)
+    patient = { name: me.name, clinicName: me.clinicName }
+  } catch {
+    // Fall back to generic labels — the page content shows the real error.
+  }
 
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <AppSidebar patient={patient} />
       <SidebarInset>
         <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">

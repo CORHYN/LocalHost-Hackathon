@@ -2,7 +2,16 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
@@ -17,6 +26,7 @@ router = APIRouter(tags=["submissions"])
     "/submissions", response_model=schemas.SubmissionOut, status_code=status.HTTP_201_CREATED
 )
 async def create_submission(
+    background_tasks: BackgroundTasks,
     exercise: str = Form(...),
     note: str | None = Form(None),
     video: UploadFile = File(...),
@@ -24,7 +34,9 @@ async def create_submission(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Stores the uploaded video to disk and records the submission.
-    No video analysis yet — metrics stay empty until that's built."""
+    No video analysis yet — a random demo score stands in for it until
+    that's built, driving the low-score auto-followup and the patient's
+    perfect-score celebration."""
     patient_id = str(patient["_id"])
     ext = os.path.splitext(video.filename or "")[1] or ".mp4"
     patient_dir = os.path.join(settings.upload_dir, patient_id)
@@ -35,17 +47,25 @@ async def create_submission(
         while chunk := await video.read(1024 * 1024):
             out_file.write(chunk)
 
+    score = service.generate_demo_score()
     doc = {
         "patient_id": patient_id,
         "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "exercise": exercise,
         "metrics": [],
+        "score": score,
         "video_path": file_path,
         "patient_note": note,
         "clinic_feedback": None,
     }
     result = await db.submissions.insert_one(doc)
     doc["_id"] = result.inserted_id
+
+    await service.recompute_patient_score(db, patient_id)
+
+    if score < service.LOW_SCORE_THRESHOLD:
+        background_tasks.add_task(service.send_low_score_followup, str(result.inserted_id))
+
     return service.to_out(doc)
 
 

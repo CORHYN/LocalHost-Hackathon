@@ -2,7 +2,12 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Stethoscope, LayoutDashboardIcon, MessageCircleIcon } from "lucide-react"
+import {
+  Stethoscope,
+  LayoutDashboardIcon,
+  MessageCircleIcon,
+  MessagesSquareIcon,
+} from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { PatientFooter } from "@/components/nav-user"
@@ -16,14 +21,19 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { currentPatient } from "@/lib/mock-me"
 
 const navMain = [
   { title: "Dashboard", url: "/dashboard", icon: <LayoutDashboardIcon /> },
+  { title: "Messages", url: "/messages", icon: <MessagesSquareIcon /> },
   { title: "Feedback History", url: "/feedback", icon: <MessageCircleIcon /> },
 ]
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  patient,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & {
+  patient: { name: string; clinicName: string }
+}) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -35,7 +45,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">PhysioTrack</span>
-                <span className="truncate text-xs">{currentPatient.clinicName}</span>
+                <span className="truncate text-xs">{patient.clinicName}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -45,7 +55,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <PatientFooter patient={currentPatient} />
+        <PatientFooter patient={patient} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

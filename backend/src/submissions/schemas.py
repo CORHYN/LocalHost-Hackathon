@@ -14,6 +14,7 @@ class SubmissionOut(CamelModel):
     date: str
     exercise: str
     metrics: list[MetricOut]
+    score: int
     video_url: str
     patient_note: str | None = None
     clinic_feedback: str | None = None

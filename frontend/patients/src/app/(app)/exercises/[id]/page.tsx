@@ -1,10 +1,11 @@
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ExerciseUploadForm } from "@/components/exercise-upload-form"
-import { getExercise } from "@/lib/mock-me"
+import { fetchMyDashboard, UnauthorizedError } from "@/lib/api"
+import { requireToken } from "@/lib/auth-server"
 
 export default async function ExerciseUploadPage({
   params,
@@ -12,7 +13,24 @@ export default async function ExerciseUploadPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const exercise = getExercise(id)
+  const token = await requireToken()
+
+  let dashboard
+  try {
+    dashboard = await fetchMyDashboard(token)
+  } catch (err) {
+    if (err instanceof UnauthorizedError) redirect("/")
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const exercise = dashboard.todaysExercises.find((e) => e.id === id)
   if (!exercise) notFound()
 
   return (

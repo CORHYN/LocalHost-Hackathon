@@ -1,10 +1,29 @@
+import { redirect } from "next/navigation"
 import { MessageCircleIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { feedbackHistory } from "@/lib/mock-me"
+import { fetchMyFeedback, UnauthorizedError } from "@/lib/api"
+import { requireToken } from "@/lib/auth-server"
 
-export default function FeedbackHistoryPage() {
+export default async function FeedbackHistoryPage() {
+  const token = await requireToken()
+
+  let feedbackHistory
+  try {
+    feedbackHistory = await fetchMyFeedback(token)
+  } catch (err) {
+    if (err instanceof UnauthorizedError) redirect("/")
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div>

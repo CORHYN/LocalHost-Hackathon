@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import {
   CalendarCheckIcon,
   ChevronRightIcon,
@@ -11,14 +12,14 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
-  currentPatient,
-  latestFeedback,
-  myMetrics,
+  fetchMe,
+  fetchMyDashboard,
   statusLabel,
-  todaysExercises,
+  UnauthorizedError,
   type AdherenceStatus,
   type HealthStatus,
-} from "@/lib/mock-me"
+} from "@/lib/api"
+import { requireToken } from "@/lib/auth-server"
 
 type Tone = "good" | "warn" | "bad"
 
@@ -56,12 +57,31 @@ function StatIcon({ tone, children }: { tone: Tone; children: React.ReactNode })
   )
 }
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const token = await requireToken()
+
+  let me, dashboard
+  try {
+    ;[me, dashboard] = await Promise.all([fetchMe(token), fetchMyDashboard(token)])
+  } catch (err) {
+    if (err instanceof UnauthorizedError) redirect("/")
+    return (
+      <Card>
+        <CardContent className="pt-6 text-muted-foreground">
+          Couldn&apos;t reach the backend — make sure the API is running on{" "}
+          <code>localhost:8000</code>.
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">Welcome back, {currentPatient.name.split(" ")[0]}</h1>
-        <p className="text-muted-foreground">{currentPatient.condition}</p>
+        <h1 className="text-2xl font-semibold">
+          Welcome back, {me.name.split(" ")[0]}
+        </h1>
+        <p className="text-muted-foreground">{me.condition}</p>
       </div>
 
       <div className="grid auto-rows-min gap-4 md:grid-cols-4">
@@ -75,7 +95,7 @@ export default function DashboardPage() {
             <StatIcon tone="good">
               <ListChecksIcon className="size-5" />
             </StatIcon>
-            <p className="text-2xl font-semibold">{myMetrics.totalSubmissions}</p>
+            <p className="text-2xl font-semibold">{dashboard.totalSubmissions}</p>
           </CardContent>
         </Card>
         <Card>
@@ -85,11 +105,11 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-3">
-            <StatIcon tone={statusTone(myMetrics.adherenceStatus)}>
+            <StatIcon tone={statusTone(dashboard.adherenceStatus)}>
               <CalendarCheckIcon className="size-5" />
             </StatIcon>
             <p className="text-2xl font-semibold">
-              {statusLabel[myMetrics.adherenceStatus]}
+              {statusLabel[dashboard.adherenceStatus]}
             </p>
           </CardContent>
         </Card>
@@ -100,10 +120,10 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-3">
-            <StatIcon tone={scoreTone(myMetrics.score)}>
+            <StatIcon tone={scoreTone(dashboard.score)}>
               <TrendingUpIcon className="size-5" />
             </StatIcon>
-            <p className="text-2xl font-semibold">{myMetrics.score}/10</p>
+            <p className="text-2xl font-semibold">{dashboard.score}/10</p>
           </CardContent>
         </Card>
         <Card>
@@ -113,10 +133,10 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex items-center gap-3">
-            <StatIcon tone={healthTone(myMetrics.healthStatus)}>
+            <StatIcon tone={healthTone(dashboard.healthStatus)}>
               <HeartPulseIcon className="size-5" />
             </StatIcon>
-            <p className="text-2xl font-semibold">{myMetrics.healthStatus}</p>
+            <p className="text-2xl font-semibold">{dashboard.healthStatus}</p>
           </CardContent>
         </Card>
       </div>
@@ -127,10 +147,20 @@ export default function DashboardPage() {
           <CardTitle className="text-base">Latest Feedback from Your Clinic</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">{latestFeedback.message}</p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            — {latestFeedback.clinician}, {latestFeedback.date}
-          </p>
+          {dashboard.latestFeedback ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {dashboard.latestFeedback.message}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                — {dashboard.latestFeedback.clinician}, {dashboard.latestFeedback.date}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No feedback yet — your clinic will respond once they review a submission.
+            </p>
+          )}
           <Link
             href="/feedback"
             className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
@@ -143,7 +173,15 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Today&apos;s Exercises</h2>
         <div className="flex flex-col gap-2">
-          {todaysExercises.map((exercise) => (
+          {dashboard.todaysExercises.length === 0 && (
+            <Card>
+              <CardContent className="pt-6 text-muted-foreground">
+                No exercises assigned yet — check back once your clinic sets up your
+                program.
+              </CardContent>
+            </Card>
+          )}
+          {dashboard.todaysExercises.map((exercise) => (
             <Link key={exercise.id} href={`/exercises/${exercise.id}`}>
               <Card className="transition-colors hover:bg-accent">
                 <CardContent className="flex items-center justify-between gap-3 py-3">

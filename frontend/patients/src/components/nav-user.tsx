@@ -18,21 +18,21 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { logout } from "@/lib/auth"
+import { clearToken } from "@/lib/auth"
 
 export function PatientFooter({
   patient,
 }: {
   patient: {
     name: string
-    condition: string
+    clinicName: string
   }
 }) {
   const { isMobile } = useSidebar()
   const router = useRouter()
 
   function handleLogout() {
-    logout()
+    clearToken()
     router.push("/")
   }
 
@@ -50,7 +50,7 @@ export function PatientFooter({
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{patient.name}</span>
-              <span className="truncate text-xs">{patient.condition}</span>
+              <span className="truncate text-xs">{patient.clinicName}</span>
             </div>
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
@@ -68,7 +68,7 @@ export function PatientFooter({
                   </div>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">{patient.name}</span>
-                    <span className="truncate text-xs">{patient.condition}</span>
+                    <span className="truncate text-xs">{patient.clinicName}</span>
                   </div>
                 </div>
               </DropdownMenuLabel>

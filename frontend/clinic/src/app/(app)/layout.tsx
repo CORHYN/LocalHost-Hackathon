@@ -15,7 +15,6 @@ import { isLoggedIn } from "@/lib/auth"
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/patients": "Patients",
-  "/reports": "Reports",
   "/settings": "Settings",
 }
 

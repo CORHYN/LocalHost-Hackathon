@@ -6,7 +6,6 @@ import {
   Stethoscope,
   LayoutDashboardIcon,
   UsersIcon,
-  BarChart3Icon,
   SettingsIcon,
 } from "lucide-react"
 
@@ -26,7 +25,6 @@ import {
 const navMain = [
   { title: "Dashboard", url: "/dashboard", icon: <LayoutDashboardIcon /> },
   { title: "Patients", url: "/patients", icon: <UsersIcon /> },
-  { title: "Reports", url: "/reports", icon: <BarChart3Icon /> },
   { title: "Settings", url: "/settings", icon: <SettingsIcon /> },
 ]
 

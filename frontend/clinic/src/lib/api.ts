@@ -40,9 +40,18 @@ export type Submission = {
   date: string
   exercise: string
   metrics: SubmissionMetric[]
+  score: number
   videoUrl: string
   patientNote: string | null
   clinicFeedback: string | null
+}
+
+export type Message = {
+  id: string
+  patientId: string
+  sender: "patient" | "clinic"
+  text: string
+  createdAt: string
 }
 
 export type ExerciseInput = {
@@ -118,4 +127,23 @@ export async function updateSubmissionFeedback(
     body: JSON.stringify({ feedback }),
   })
   return handle(res, "Failed to send feedback")
+}
+
+export async function fetchPatientMessages(patientId: string): Promise<Message[]> {
+  const res = await fetch(`${API_URL}/patients/${patientId}/messages`, {
+    cache: "no-store",
+  })
+  return handle(res, "Failed to load messages")
+}
+
+export async function sendPatientMessage(
+  patientId: string,
+  text: string
+): Promise<Message> {
+  const res = await fetch(`${API_URL}/patients/${patientId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  })
+  return handle(res, "Failed to send message")
 }

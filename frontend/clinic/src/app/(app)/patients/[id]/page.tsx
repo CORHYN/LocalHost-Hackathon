@@ -14,9 +14,12 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SubmissionVideoDialog } from "@/components/submission-video-dialog"
 import { SubmissionFeedback } from "@/components/submission-feedback"
+import { PatientMessages } from "@/components/patient-messages"
+import { PatientReportDialog } from "@/components/patient-report-dialog"
 import {
   API_URL,
   fetchPatient,
+  fetchPatientMessages,
   fetchPatientSubmissions,
   statusLabel,
   type AdherenceStatus,
@@ -74,9 +77,11 @@ export default async function PatientDetailPage({
 
   let patient
   let submissions
+  let messages
   try {
     patient = await fetchPatient(id)
     submissions = patient ? await fetchPatientSubmissions(id) : []
+    messages = patient ? await fetchPatientMessages(id) : []
   } catch {
     return (
       <Card>
@@ -107,11 +112,12 @@ export default async function PatientDetailPage({
           <h1 className="text-2xl font-semibold">{patient.name}</h1>
           <p className="text-muted-foreground">{patient.condition}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <Badge variant={patient.status === "on-time" ? "default" : patient.status === "overdue" ? "secondary" : "destructive"}>
             {statusLabel[patient.status]}
           </Badge>
           <Badge variant={healthVariant(health)}>{health}</Badge>
+          <PatientReportDialog patientName={patient.name} condition={patient.condition} />
         </div>
       </div>
 
@@ -187,16 +193,8 @@ export default async function PatientDetailPage({
                 <p className="text-sm text-muted-foreground">{submission.date}</p>
               </div>
               <div className="flex items-center gap-2">
-                <Badge
-                  variant={
-                    submission.metrics.length > 0 &&
-                    submission.metrics.every((m) => m.met)
-                      ? "default"
-                      : "secondary"
-                  }
-                >
-                  {submission.metrics.filter((m) => m.met).length}/
-                  {submission.metrics.length} metrics met
+                <Badge variant={submission.score >= 8 ? "default" : submission.score >= 5 ? "secondary" : "destructive"}>
+                  Score: {submission.score}/10
                 </Badge>
                 <SubmissionVideoDialog
                   videoUrl={`${API_URL}${submission.videoUrl}`}
@@ -208,7 +206,8 @@ export default async function PatientDetailPage({
             <CardContent>
               {submission.metrics.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Video stored — metrics analysis hasn&apos;t run for this submission yet.
+                  Video stored — detailed metrics analysis isn&apos;t built yet, so the
+                  score above is a demo placeholder.
                 </p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -241,6 +240,15 @@ export default async function PatientDetailPage({
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Messages</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PatientMessages patientId={id} initialMessages={messages} />
+        </CardContent>
+      </Card>
     </div>
   )
 }
